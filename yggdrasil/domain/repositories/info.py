@@ -14,6 +14,10 @@ class InfoRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def count_info(self) -> int:
+        raise NotImplementedError
+
+    @abstractmethod
     async def add_info(self, info: Info) -> int:
         raise NotImplementedError
 

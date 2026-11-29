@@ -5,6 +5,7 @@ import pytest
 from tests.unit.domain.entities.conftest import sample_info as sample_info
 from yggdrasil.application.usecases.get.info import (
     GetAllInfoIdsUseCase,
+    GetInfoCountUseCase,
     GetInfoUseCase,
     GetListInfoUseCase,
     GetRandomInfoUseCase,
@@ -12,6 +13,7 @@ from yggdrasil.application.usecases.get.info import (
 )
 from yggdrasil.domain.entities.info import Info
 from yggdrasil.domain.exceptions import InfoNotFound
+from yggdrasil.domain.repositories.info import InfoRepository
 
 
 @pytest.fixture
@@ -98,6 +100,20 @@ async def test_get_all_info_ids_with_await_syntax(
 
     assert result == [1, 2, 3]
     mock_repository.get_all_info_ids.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("count", [0, 42])
+async def test_get_info_count(count: int):
+    repository = AsyncMock(spec=InfoRepository)
+    repository.count_info.return_value = count
+    usecase = GetInfoCountUseCase(info_repository=repository)
+
+    result = await usecase.execute()
+
+    assert result == count
+    repository.count_info.assert_awaited_once_with()
+    repository.get_all_info_ids.assert_not_called()
 
 
 @pytest.mark.asyncio

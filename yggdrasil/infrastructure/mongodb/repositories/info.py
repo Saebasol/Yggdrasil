@@ -26,6 +26,9 @@ class MongoDBInfoRepository(InfoRepository):
         ids = await self.mongodb.collection.find({}, {"id": 1, "_id": 0}).to_list()
         return [id["id"] for id in ids]
 
+    async def count_info(self) -> int:
+        return await self.mongodb.collection.count_documents({}, hint="_id_")
+
     async def add_info(self, info: Info) -> int:
         await self.mongodb.collection.insert_one(HitomiInfoJSON(**info.to_dict()))
         return info.id

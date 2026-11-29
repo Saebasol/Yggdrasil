@@ -87,6 +87,24 @@ async def test_get_all_info_ids_with_data(
 
 
 @pytest.mark.asyncio
+async def test_count_info_empty(info_repository: MongoDBInfoRepository):
+    assert await info_repository.count_info() == 0
+
+
+@pytest.mark.asyncio
+async def test_count_info_with_data(
+    info_repository: MongoDBInfoRepository, sample_info: Info
+):
+    await info_repository.add_info(sample_info)
+
+    assert await info_repository.count_info() == 1
+
+    await info_repository.delete_info(sample_info.id)
+
+    assert await info_repository.count_info() == 0
+
+
+@pytest.mark.asyncio
 async def test_get_list_info(info_repository: MongoDBInfoRepository, sample_info: Info):
     for i in range(3):
         info = Info(

@@ -37,6 +37,14 @@ class GetAllInfoIdsUseCase:
         return await self.info_repository.get_all_info_ids()
 
 
+class GetInfoCountUseCase:
+    def __init__(self, info_repository: InfoRepository) -> None:
+        self.info_repository = info_repository
+
+    async def execute(self) -> int:
+        return await self.info_repository.count_info()
+
+
 class GetRandomInfoUseCase:
     def __init__(self, info_repository: InfoRepository) -> None:
         self.info_repository = info_repository
