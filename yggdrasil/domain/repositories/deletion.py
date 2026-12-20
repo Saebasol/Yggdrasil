@@ -11,9 +11,10 @@ class DeletionRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    async def add_galleryinfo_deletion(self, galleryinfo_id: int) -> None:
+    async def mark_galleryinfo_deleted(self, galleryinfo_id: int) -> None:
+        """Record a confirmed deletion at the source without removing local data."""
         raise NotImplementedError
 
     @abstractmethod
-    async def delete_galleryinfo_deletion(self, galleryinfo_id: int) -> None:
+    async def unmark_galleryinfo_deleted(self, galleryinfo_id: int) -> None:
         raise NotImplementedError

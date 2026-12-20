@@ -1,7 +1,7 @@
 from dataclasses import replace
 from typing import Optional
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 
 from yggdrasil.domain.entities.galleryinfo import Galleryinfo
 from yggdrasil.domain.repositories.galleryinfo import GalleryinfoRepository
@@ -18,9 +18,6 @@ from yggdrasil.infrastructure.sqlalchemy.repositories.artist import SAArtistRepo
 from yggdrasil.infrastructure.sqlalchemy.repositories.base import BaseSARepository
 from yggdrasil.infrastructure.sqlalchemy.repositories.character import (
     SACharacterRepository,
-)
-from yggdrasil.infrastructure.sqlalchemy.repositories.deletion import (
-    SADeletionRepository,
 )
 from yggdrasil.infrastructure.sqlalchemy.repositories.group import SAGroupRepository
 from yggdrasil.infrastructure.sqlalchemy.repositories.language_info import (
@@ -46,7 +43,6 @@ class SAGalleryinfoRepository(BaseSARepository, GalleryinfoRepository):
         group_repository: SAGroupRepository,
         parody_repository: SAParodyRepository,
         tag_repository: SATagRepository,
-        deletion_repository: SADeletionRepository | None = None,
     ) -> None:
         super().__init__(sa)
         self.type_repository = type_repository
@@ -57,7 +53,6 @@ class SAGalleryinfoRepository(BaseSARepository, GalleryinfoRepository):
         self.group_repository = group_repository
         self.parody_repository = parody_repository
         self.tag_repository = tag_repository
-        self.deletion_repository = deletion_repository or SADeletionRepository(sa)
 
     async def get_galleryinfo(self, id: int) -> Optional[Galleryinfo]:
         async with self.sa.session_maker() as session:
@@ -118,7 +113,7 @@ class SAGalleryinfoRepository(BaseSARepository, GalleryinfoRepository):
         if current.id != updated.id:
             raise ValueError("Cannot change a gallery ID")
 
-        # Backfilling the external ID does not require rebuilding the relationships.
+        # An external ID change leaves the gallery relationships intact.
         if replace(current, nhentaigalleryid=updated.nhentaigalleryid) == updated:
             async with self.sa.session_maker.begin() as session:
                 await session.execute(
@@ -220,10 +215,10 @@ class SAGalleryinfoRepository(BaseSARepository, GalleryinfoRepository):
 
                     languages_schemas: list[LanguageSchema] = []
                     for language in galleryinfo.languages:
-                        language_localname_schema = localname_map[
+                        translation_localname = localname_map[
                             language.language_localname.name
                         ]
-                        language_language_info_schema = language_info_map[
+                        translation_info = language_info_map[
                             (
                                 language.language_info.language,
                                 language.language_info.language_url,
@@ -233,10 +228,10 @@ class SAGalleryinfoRepository(BaseSARepository, GalleryinfoRepository):
                             LanguageSchema(
                                 galleryid=language.galleryid,
                                 url=language.url,
-                                language_info_id=language_language_info_schema.id,
-                                localname_id=language_localname_schema.id,
-                                language_info=language_language_info_schema,
-                                language_localname=language_localname_schema,
+                                language_info_id=translation_info.id,
+                                localname_id=translation_localname.id,
+                                language_info=translation_info,
+                                language_localname=translation_localname,
                             )
                         )
                 else:
@@ -293,5 +288,7 @@ class SAGalleryinfoRepository(BaseSARepository, GalleryinfoRepository):
                 return result.scalar() is not None
 
     async def delete_galleryinfo(self, id: int) -> None:
-        if await self.is_galleryinfo_exists(id):
-            await self.deletion_repository.add_galleryinfo_deletion(id)
+        async with self.sa.session_maker.begin() as session:
+            await session.execute(
+                delete(GalleryinfoSchema).where(GalleryinfoSchema.id == id)
+            )

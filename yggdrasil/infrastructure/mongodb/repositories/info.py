@@ -186,4 +186,5 @@ class MongoDBInfoRepository(InfoRepository):
         return await self.mongodb.collection.count_documents({"id": id}) > 0
 
     async def delete_info(self, id: int) -> None:
-        await self.mongodb.collection.delete_one({"id": id})
+        # Older indexes can contain multiple search documents for one gallery.
+        await self.mongodb.collection.delete_many({"id": id})

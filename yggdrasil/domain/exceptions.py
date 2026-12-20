@@ -4,6 +4,11 @@ class YggdrasilException(Exception):
         self.message = message
 
 
+class SourceUnavailable(YggdrasilException):
+    def __init__(self, message: str = "Source temporarily unavailable.") -> None:
+        super().__init__(message)
+
+
 class GalleryinfoNotFound(YggdrasilException):
     def __init__(
         self,

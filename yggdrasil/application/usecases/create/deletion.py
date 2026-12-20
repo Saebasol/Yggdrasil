@@ -16,4 +16,4 @@ class CreateGalleryinfoDeletionUseCase:
         if not await self.galleryinfo_repository.is_galleryinfo_exists(galleryinfo_id):
             raise GalleryinfoNotFound.from_id(galleryinfo_id)
 
-        await self.deletion_repository.add_galleryinfo_deletion(galleryinfo_id)
+        await self.deletion_repository.mark_galleryinfo_deleted(galleryinfo_id)

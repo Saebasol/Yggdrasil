@@ -12,6 +12,9 @@ from yggdrasil.infrastructure.sqlalchemy.entities.deletion import (
 )
 from yggdrasil.infrastructure.sqlalchemy.entities.file import FileSchema
 from yggdrasil.infrastructure.sqlalchemy.entities.galleryinfo import GalleryinfoSchema
+from yggdrasil.infrastructure.sqlalchemy.repositories.deletion import (
+    SADeletionRepository,
+)
 from yggdrasil.infrastructure.sqlalchemy.repositories.galleryinfo import (
     SAGalleryinfoRepository,
 )
@@ -41,6 +44,10 @@ async def test_get_galleryinfo_existing(
     assert retrieved_galleryinfo is not None
     assert retrieved_galleryinfo.id == sample_galleryinfo.id
     assert retrieved_galleryinfo.nhentaigalleryid == sample_galleryinfo.nhentaigalleryid
+    assert (
+        retrieved_galleryinfo.language_localname
+        == sample_galleryinfo.language_localname
+    )
     assert retrieved_galleryinfo.title == sample_galleryinfo.title
     assert retrieved_galleryinfo.japanese_title == sample_galleryinfo.japanese_title
     assert retrieved_galleryinfo.galleryurl == sample_galleryinfo.galleryurl
@@ -90,6 +97,7 @@ async def test_update_galleryinfo_with_metadata_changes(
     assert stored is not None
     assert stored.nhentaigalleryid is None
     assert stored.title == updated.title
+    assert stored.language_localname == updated.language_localname
     assert stored.related == updated.related
     assert stored.files == []
     assert stored.tags == sample_galleryinfo.tags
@@ -160,6 +168,38 @@ async def test_get_all_galleryinfo_ids_with_data(
 async def test_delete_galleryinfo_existing(
     sample_galleryinfo: Galleryinfo,
     galleryinfo_repository: SAGalleryinfoRepository,
+    deletion_repository: SADeletionRepository,
+    sqlalchemy: SQLAlchemy,
+):
+    await galleryinfo_repository.add_galleryinfo(sample_galleryinfo)
+    await deletion_repository.mark_galleryinfo_deleted(sample_galleryinfo.id)
+
+    await galleryinfo_repository.delete_galleryinfo(sample_galleryinfo.id)
+
+    assert not await galleryinfo_repository.is_galleryinfo_exists(sample_galleryinfo.id)
+    assert not await deletion_repository.is_galleryinfo_deleted(sample_galleryinfo.id)
+    async with sqlalchemy.session_maker() as session:
+        assert (
+            await session.scalar(
+                select(FileSchema.id).where(
+                    FileSchema.galleryinfo_id == sample_galleryinfo.id
+                )
+            )
+            is None
+        )
+
+    await galleryinfo_repository.add_galleryinfo(sample_galleryinfo)
+    assert (
+        await galleryinfo_repository.get_galleryinfo(sample_galleryinfo.id)
+        == sample_galleryinfo
+    )
+
+
+@pytest.mark.asyncio
+async def test_mark_galleryinfo_deleted_preserves_source(
+    deletion_repository: SADeletionRepository,
+    sample_galleryinfo: Galleryinfo,
+    galleryinfo_repository: SAGalleryinfoRepository,
     sqlalchemy: SQLAlchemy,
 ):
     await galleryinfo_repository.add_galleryinfo(sample_galleryinfo)
@@ -170,7 +210,7 @@ async def test_delete_galleryinfo_existing(
     )
     assert exists_before is True
 
-    await galleryinfo_repository.delete_galleryinfo(sample_galleryinfo.id)
+    await deletion_repository.mark_galleryinfo_deleted(sample_galleryinfo.id)
 
     # The source record remains visible through the unfiltered methods.
     exists_after = await galleryinfo_repository.is_galleryinfo_exists(
@@ -202,15 +242,16 @@ async def test_delete_galleryinfo_existing(
 
 
 @pytest.mark.asyncio
-async def test_delete_galleryinfo_twice_is_idempotent(
+async def test_mark_galleryinfo_deleted_twice_is_idempotent(
+    deletion_repository: SADeletionRepository,
     sample_galleryinfo: Galleryinfo,
     galleryinfo_repository: SAGalleryinfoRepository,
     sqlalchemy: SQLAlchemy,
 ):
     await galleryinfo_repository.add_galleryinfo(sample_galleryinfo)
 
-    await galleryinfo_repository.delete_galleryinfo(sample_galleryinfo.id)
-    await galleryinfo_repository.delete_galleryinfo(sample_galleryinfo.id)
+    await deletion_repository.mark_galleryinfo_deleted(sample_galleryinfo.id)
+    await deletion_repository.mark_galleryinfo_deleted(sample_galleryinfo.id)
 
     async with sqlalchemy.session_maker() as session:
         deletions = await session.scalars(

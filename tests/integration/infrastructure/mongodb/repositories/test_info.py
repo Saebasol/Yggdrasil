@@ -144,6 +144,20 @@ async def test_get_list_info(info_repository: MongoDBInfoRepository, sample_info
 
 
 @pytest.mark.asyncio
+async def test_delete_info_removes_all_documents_for_one_gallery(
+    info_repository: MongoDBInfoRepository, sample_info: Info
+):
+    other = replace(sample_info, id=sample_info.id + 1)
+    await info_repository.add_info(sample_info)
+    await info_repository.add_info(sample_info)
+    await info_repository.add_info(other)
+
+    await info_repository.delete_info(sample_info.id)
+
+    assert await info_repository.get_all_info_ids() == [other.id]
+
+
+@pytest.mark.asyncio
 async def test_delete_info_existing(
     info_repository: MongoDBInfoRepository, sample_info: Info
 ):

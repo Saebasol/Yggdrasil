@@ -43,7 +43,7 @@ async def test_create_galleryinfo_deletion(
     galleryinfo_repository.is_galleryinfo_exists.assert_awaited_once_with(
         galleryinfo_id
     )
-    deletion_repository.add_galleryinfo_deletion.assert_awaited_once_with(
+    deletion_repository.mark_galleryinfo_deleted.assert_awaited_once_with(
         galleryinfo_id
     )
 
@@ -63,4 +63,4 @@ async def test_create_galleryinfo_deletion_for_nonexistent_galleryinfo(
     galleryinfo_repository.is_galleryinfo_exists.assert_awaited_once_with(
         galleryinfo_id
     )
-    deletion_repository.add_galleryinfo_deletion.assert_not_awaited()
+    deletion_repository.mark_galleryinfo_deleted.assert_not_awaited()

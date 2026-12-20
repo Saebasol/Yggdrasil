@@ -1,4 +1,5 @@
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
 
 from yggdrasil.domain.repositories.deletion import DeletionRepository
 from yggdrasil.infrastructure.sqlalchemy import SQLAlchemy
@@ -30,19 +31,17 @@ class SADeletionRepository(BaseSARepository, DeletionRepository):
                 result = await session.execute(stmt)
                 return result.scalar() is not None
 
-    async def add_galleryinfo_deletion(self, galleryinfo_id: int) -> None:
-        async with self.sa.session_maker() as session:
-            async with session.begin():
-                stmt = select(1).where(
-                    GalleryinfoDeletionSchema.galleryinfo_id == galleryinfo_id
+    async def mark_galleryinfo_deleted(self, galleryinfo_id: int) -> None:
+        async with self.sa.session_maker.begin() as session:
+            await session.execute(
+                insert(GalleryinfoDeletionSchema)
+                .values(galleryinfo_id=galleryinfo_id)
+                .on_conflict_do_nothing(
+                    index_elements=[GalleryinfoDeletionSchema.galleryinfo_id]
                 )
-                result = await session.execute(stmt)
-                if result.scalar() is None:
-                    session.add(
-                        GalleryinfoDeletionSchema(galleryinfo_id=galleryinfo_id)
-                    )
+            )
 
-    async def delete_galleryinfo_deletion(self, galleryinfo_id: int) -> None:
+    async def unmark_galleryinfo_deleted(self, galleryinfo_id: int) -> None:
         async with self.sa.session_maker() as session:
             async with session.begin():
                 stmt = delete(GalleryinfoDeletionSchema).where(

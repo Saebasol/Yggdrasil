@@ -3,6 +3,8 @@ from yggdrasil.domain.repositories.galleryinfo import GalleryinfoRepository
 
 
 class DeleteGalleryinfoUseCase:
+    """Permanently remove local data. Never used to mirror an upstream deletion."""
+
     def __init__(self, galleryinfo_repository: GalleryinfoRepository) -> None:
         self.galleryinfo_repository = galleryinfo_repository
 

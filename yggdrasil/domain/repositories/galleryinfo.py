@@ -37,5 +37,5 @@ class GalleryinfoRepository(ABC):
 
     @abstractmethod
     async def delete_galleryinfo(self, id: int) -> None:
-        """Soft-delete a galleryinfo while preserving its source record."""
+        """Permanently remove the stored gallery and its dependent records."""
         raise NotImplementedError
