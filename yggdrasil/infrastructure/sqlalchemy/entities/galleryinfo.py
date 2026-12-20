@@ -71,6 +71,7 @@ class GalleryinfoSchema(Schema):
     )
 
     datepublished: Mapped[Optional[date_]] = mapped_column(Date, default=None)
+    nhentaigalleryid: Mapped[Optional[int]] = mapped_column(Integer, default=None)
     blocked: Mapped[bool] = mapped_column(Boolean, default=False)
 
     artists: Mapped[list[ArtistSchema]] = many_to_many_relationship(

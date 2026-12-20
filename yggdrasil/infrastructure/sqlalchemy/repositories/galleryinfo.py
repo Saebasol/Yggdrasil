@@ -1,6 +1,7 @@
+from dataclasses import replace
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from yggdrasil.domain.entities.galleryinfo import Galleryinfo
 from yggdrasil.domain.repositories.galleryinfo import GalleryinfoRepository
@@ -109,6 +110,29 @@ class SAGalleryinfoRepository(BaseSARepository, GalleryinfoRepository):
                 return list(result.scalars().all())
 
     async def add_galleryinfo(self, galleryinfo: Galleryinfo) -> int:
+        return await self._save_galleryinfo(galleryinfo, update_existing=False)
+
+    async def update_galleryinfo(
+        self, current: Galleryinfo, updated: Galleryinfo
+    ) -> None:
+        if current.id != updated.id:
+            raise ValueError("Cannot change a gallery ID")
+
+        # Backfilling the external ID does not require rebuilding the relationships.
+        if replace(current, nhentaigalleryid=updated.nhentaigalleryid) == updated:
+            async with self.sa.session_maker.begin() as session:
+                await session.execute(
+                    update(GalleryinfoSchema)
+                    .where(GalleryinfoSchema.id == updated.id)
+                    .values(nhentaigalleryid=updated.nhentaigalleryid)
+                )
+            return
+
+        await self._save_galleryinfo(updated, update_existing=True)
+
+    async def _save_galleryinfo(
+        self, galleryinfo: Galleryinfo, *, update_existing: bool
+    ) -> int:
         async with self.sa.session_maker() as session:
             async with session.begin():
                 type_schema = await self.type_repository.get_or_add_type(
@@ -233,6 +257,7 @@ class SAGalleryinfoRepository(BaseSARepository, GalleryinfoRepository):
                     video=galleryinfo.video,
                     videofilename=galleryinfo.videofilename,
                     datepublished=galleryinfo.datepublished,
+                    nhentaigalleryid=galleryinfo.nhentaigalleryid,
                     blocked=galleryinfo.blocked,
                     artists=artists_schemas,
                     characters=characters_schemas,
@@ -254,8 +279,10 @@ class SAGalleryinfoRepository(BaseSARepository, GalleryinfoRepository):
                     ],
                 )
 
-                session.add(galleryinfo_schema)
-                await session.commit()
+                if update_existing:
+                    await session.merge(galleryinfo_schema)
+                else:
+                    session.add(galleryinfo_schema)
                 return galleryinfo_schema.id
 
     async def is_galleryinfo_exists(self, id: int) -> bool:

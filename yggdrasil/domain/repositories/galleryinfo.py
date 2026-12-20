@@ -26,6 +26,12 @@ class GalleryinfoRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def update_galleryinfo(
+        self, current: Galleryinfo, updated: Galleryinfo
+    ) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
     async def is_galleryinfo_exists(self, id: int) -> bool:
         raise NotImplementedError
 

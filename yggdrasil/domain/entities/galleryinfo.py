@@ -40,3 +40,4 @@ class Galleryinfo(YggdrasilEntity):
     related: list[int] = field(default_factory=list[int])
     scene_indexes: list[int] = field(default_factory=list[int])
     tags: list[Tag] = field(default_factory=list[Tag])
+    nhentaigalleryid: Optional[int] = field(default=None)

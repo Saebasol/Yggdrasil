@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 import pytest_asyncio
 
@@ -17,6 +19,20 @@ async def test_add_info(info_repository: MongoDBInfoRepository, sample_info: Inf
     result_id = await info_repository.add_info(sample_info)
 
     assert result_id == sample_info.id
+
+
+@pytest.mark.asyncio
+async def test_update_info_replaces_existing_document(
+    info_repository: MongoDBInfoRepository, sample_info: Info
+):
+    await info_repository.add_info(sample_info)
+    updated = replace(sample_info, title="Updated")
+
+    await info_repository.update_info(updated)
+    await info_repository.update_info(updated)
+
+    assert await info_repository.get_info(updated.id) == updated
+    assert await info_repository.get_all_info_ids() == [updated.id]
 
 
 @pytest.mark.asyncio

@@ -22,6 +22,10 @@ class InfoRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def update_info(self, info: Info) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
     async def get_list_info(self, page: int = 1, item: int = 15) -> list[Info]:
         raise NotImplementedError
 

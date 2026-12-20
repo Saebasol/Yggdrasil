@@ -42,6 +42,7 @@ class RawGalleryinfo(YggdrasilEntity):
     related: list[int] = field(default_factory=list[int])
     scene_indexes: list[int] = field(default_factory=list[int])
     tags: list[Tag] = field(default_factory=list[Tag])
+    nhentaigalleryid: Optional[int] = field(default=None)
 
     @classmethod
     def from_galleryinfo(cls, galleryinfo: Galleryinfo) -> RawGalleryinfo:
@@ -49,6 +50,7 @@ class RawGalleryinfo(YggdrasilEntity):
             date=galleryinfo.date,
             galleryurl=galleryinfo.galleryurl,
             id=galleryinfo.id,
+            nhentaigalleryid=galleryinfo.nhentaigalleryid,
             japanese_title=galleryinfo.japanese_title,
             language_localname=galleryinfo.language_localname.name,
             language_url=galleryinfo.language_info.language_url,
@@ -77,6 +79,7 @@ class RawGalleryinfo(YggdrasilEntity):
             date=self.date,
             galleryurl=self.galleryurl,
             id=self.id,
+            nhentaigalleryid=self.nhentaigalleryid,
             japanese_title=self.japanese_title,
             language_localname=LanguageLocalname(self.language_localname),
             language_info=LanguageInfo(

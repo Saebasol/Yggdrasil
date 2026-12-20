@@ -33,6 +33,11 @@ class MongoDBInfoRepository(InfoRepository):
         await self.mongodb.collection.insert_one(HitomiInfoJSON(**info.to_dict()))
         return info.id
 
+    async def update_info(self, info: Info) -> None:
+        await self.mongodb.collection.replace_one(
+            {"id": info.id}, HitomiInfoJSON(**info.to_dict()), upsert=True
+        )
+
     async def get_list_info(self, page: int = 1, item: int = 15) -> list[Info]:
         offset = page * item
         infos: list[Info] = []

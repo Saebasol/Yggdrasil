@@ -157,6 +157,7 @@ def test_galleryinfo_serialization():
         "videofilename": None,
         "blocked": False,
         "datepublished": "2023-01-01",
+        "nhentaigalleryid": None,
         "artists": [{"artist": "Artist Name", "url": "http://example.com/artist"}],
         "characters": [
             {"character": "Character Name", "url": "http://example.com/character"}

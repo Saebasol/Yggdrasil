@@ -1,4 +1,5 @@
 from copy import deepcopy
+from dataclasses import replace
 
 import pytest
 from sqlalchemy import select
@@ -9,6 +10,7 @@ from yggdrasil.infrastructure.sqlalchemy import SQLAlchemy
 from yggdrasil.infrastructure.sqlalchemy.entities.deletion import (
     GalleryinfoDeletionSchema,
 )
+from yggdrasil.infrastructure.sqlalchemy.entities.file import FileSchema
 from yggdrasil.infrastructure.sqlalchemy.entities.galleryinfo import GalleryinfoSchema
 from yggdrasil.infrastructure.sqlalchemy.repositories.galleryinfo import (
     SAGalleryinfoRepository,
@@ -38,6 +40,7 @@ async def test_get_galleryinfo_existing(
 
     assert retrieved_galleryinfo is not None
     assert retrieved_galleryinfo.id == sample_galleryinfo.id
+    assert retrieved_galleryinfo.nhentaigalleryid == sample_galleryinfo.nhentaigalleryid
     assert retrieved_galleryinfo.title == sample_galleryinfo.title
     assert retrieved_galleryinfo.japanese_title == sample_galleryinfo.japanese_title
     assert retrieved_galleryinfo.galleryurl == sample_galleryinfo.galleryurl
@@ -45,6 +48,51 @@ async def test_get_galleryinfo_existing(
         retrieved_galleryinfo.languages[0].language_info.language
         == sample_galleryinfo.languages[0].language_info.language
     )
+
+
+@pytest.mark.asyncio
+async def test_update_nhentaigalleryid_preserves_files(
+    sample_galleryinfo: Galleryinfo,
+    galleryinfo_repository: SAGalleryinfoRepository,
+    sqlalchemy: SQLAlchemy,
+):
+    existing = replace(sample_galleryinfo, nhentaigalleryid=None)
+    await galleryinfo_repository.add_galleryinfo(existing)
+    files = select(FileSchema.id).where(FileSchema.galleryinfo_id == existing.id)
+    async with sqlalchemy.session_maker() as session:
+        file_ids = (await session.scalars(files)).all()
+
+    await galleryinfo_repository.update_galleryinfo(existing, sample_galleryinfo)
+
+    stored = await galleryinfo_repository.get_galleryinfo_without_deleted(existing.id)
+    assert stored is not None
+    assert stored.nhentaigalleryid == sample_galleryinfo.nhentaigalleryid
+    async with sqlalchemy.session_maker() as session:
+        assert (await session.scalars(files)).all() == file_ids
+
+
+@pytest.mark.asyncio
+async def test_update_galleryinfo_with_metadata_changes(
+    sample_galleryinfo: Galleryinfo, galleryinfo_repository: SAGalleryinfoRepository
+):
+    await galleryinfo_repository.add_galleryinfo(sample_galleryinfo)
+    updated = replace(
+        sample_galleryinfo,
+        nhentaigalleryid=None,
+        title="Updated",
+        related=[123],
+        files=[],
+    )
+
+    await galleryinfo_repository.update_galleryinfo(sample_galleryinfo, updated)
+
+    stored = await galleryinfo_repository.get_galleryinfo_without_deleted(updated.id)
+    assert stored is not None
+    assert stored.nhentaigalleryid is None
+    assert stored.title == updated.title
+    assert stored.related == updated.related
+    assert stored.files == []
+    assert stored.tags == sample_galleryinfo.tags
 
 
 @pytest.mark.asyncio

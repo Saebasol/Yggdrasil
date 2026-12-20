@@ -161,6 +161,7 @@ def test_raw_galleryinfo_serialization():
         "videofilename": None,
         "blocked": False,
         "datepublished": "2023-10-01",
+        "nhentaigalleryid": None,
         "artists": [{"artist": "Artist Name", "url": "http://example.com/artist"}],
         "characters": [
             {"character": "Character Name", "url": "http://example.com/character"}
@@ -200,12 +201,24 @@ def test_raw_galleryinfo_serialization():
     }
 
 
+def test_raw_galleryinfo_without_nhentaigalleryid(
+    sample_raw_galleryinfo: RawGalleryinfo,
+):
+    data = sample_raw_galleryinfo.to_dict()
+    del data["nhentaigalleryid"]
+    assert RawGalleryinfo.from_dict(data).nhentaigalleryid is None
+
+    data["nhentaigalleryid"] = None
+    assert RawGalleryinfo.from_dict(data).nhentaigalleryid is None
+
+
 def test_raw_galleryinfo_deserialization():
     raw_galleryinfo = RawGalleryinfo.from_dict(
         {
             "date": "2023-10-01T00:00:00",
             "galleryurl": "http://example.com",
             "id": 1,
+            "nhentaigalleryid": 467613,
             "japanese_title": "Japanese Title",
             "language_localname": "english",
             "language_url": "http://example.com/language",
@@ -257,6 +270,7 @@ def test_raw_galleryinfo_deserialization():
     assert raw_galleryinfo.date == datetime(2023, 10, 1)
     assert raw_galleryinfo.galleryurl == "http://example.com"
     assert raw_galleryinfo.id == 1
+    assert raw_galleryinfo.nhentaigalleryid == 467613
     assert raw_galleryinfo.japanese_title == "Japanese Title"
     assert raw_galleryinfo.language_localname == "english"
     assert raw_galleryinfo.language_url == "http://example.com/language"
@@ -465,6 +479,7 @@ def test_raw_galleryinfo_from_galleryinfo(sample_galleryinfo: Galleryinfo):
     assert raw_galleryinfo.videofilename == sample_galleryinfo.videofilename
     assert raw_galleryinfo.blocked == sample_galleryinfo.blocked
     assert raw_galleryinfo.datepublished == sample_galleryinfo.datepublished
+    assert raw_galleryinfo.nhentaigalleryid == sample_galleryinfo.nhentaigalleryid
     assert raw_galleryinfo.artists == sample_galleryinfo.artists
     assert raw_galleryinfo.characters == sample_galleryinfo.characters
     assert raw_galleryinfo.files == sample_galleryinfo.files
@@ -499,6 +514,7 @@ def test_raw_galleryinfo_to_galleryinfo(sample_raw_galleryinfo: RawGalleryinfo):
     assert galleryinfo.videofilename == sample_raw_galleryinfo.videofilename
     assert galleryinfo.blocked == sample_raw_galleryinfo.blocked
     assert galleryinfo.datepublished == sample_raw_galleryinfo.datepublished
+    assert galleryinfo.nhentaigalleryid == sample_raw_galleryinfo.nhentaigalleryid
     assert galleryinfo.artists == sample_raw_galleryinfo.artists
     assert galleryinfo.characters == sample_raw_galleryinfo.characters
     assert galleryinfo.files == sample_raw_galleryinfo.files
